@@ -14,22 +14,50 @@
                     <a href="artists.html">Артисти</a>
                     <a href="venues.html">Майданчики</a>
                     <a href="about.html">Про нас</a>
-                    <span id="auth-nav" style="display: inline-flex; gap: 15px; margin-left: 10px;"></span>
+                    <span id="auth-nav" class="auth-nav-group"></span>
                 </nav>
             </div>
         </header>
+
         <main class="main-container">
             <div class="event-detail-card">
                 <h1>📦 Мої замовлення</h1>
-                <div id="orders-error" class="global-error" style="display: none;"></div>
+                <div id="orders-error" class="global-error hidden"></div>
                 <div id="orders-container">
-                    <p style="color: #94a3b8;">Завантаження замовлень...</p>
+                    <p class="muted-text">Завантаження замовлень...</p>
                 </div>
             </div>
         </main>
+
+        <template id="orders-empty-template">
+            <p class="cart-empty-text">У вас ще немає оформлених замовлень.</p>
+            <a href="index.html" class="buy-ticket-btn card-btn-link">Перейти до подій</a>
+        </template>
+
+        <template id="order-card-template">
+            <div class="order-card">
+                <div class="order-header">
+                    <strong class="order-number"></strong>
+                    <span class="order-date"></span>
+                </div>
+                <div class="order-items-list"></div>
+                <div class="order-footer">
+                    Разом сплачено: <strong class="order-total"></strong>
+                </div>
+            </div>
+        </template>
+
+        <template id="order-item-template">
+            <div class="order-item-row">
+                <a class="event-link"></a>
+                <span class="order-item-details"></span>
+            </div>
+        </template>
+
         <footer class="site-footer">
             <p>© 2026 Eventify</p>
         </footer>
+
         <script src="script.js"></script>
         <script src="orders.js"></script>
     </body>
