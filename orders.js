@@ -22,23 +22,24 @@ async function fetchOrders() {
         renderOrders(orders);
     } catch (error) {
         console.error('Помилка:', error);
-        container.innerHTML = '';
+        container.textContent = '';
         errorDiv.textContent = 'Не вдалося завантажити історію замовлень. Спробуйте оновити сторінку.';
-        errorDiv.style.display = 'block';
+        errorDiv.classList.remove('hidden');
     }
 }
 
 function renderOrders(orders) {
     const container = document.getElementById('orders-container');
-    container.innerHTML = '';
+    container.textContent = '';
 
     if (orders.length === 0) {
-        container.innerHTML = `
-            <p style="color: #94a3b8; margin: 20px 0;">У вас ще немає оформлених замовлень.</p>
-            <a href="index.html" class="buy-ticket-btn" style="display: inline-block; text-decoration: none;">Перейти до подій</a>
-        `;
+        const emptyTemplate = document.getElementById('orders-empty-template');
+        container.appendChild(emptyTemplate.content.cloneNode(true));
         return;
     }
+
+    const cardTemplate = document.getElementById('order-card-template');
+    const itemTemplate = document.getElementById('order-item-template');
 
     orders.forEach(order => {
         const createdDate = new Date(order.created_at).toLocaleString('uk-UA', {
@@ -49,46 +50,40 @@ function renderOrders(orders) {
             minute: '2-digit'
         });
 
-        const card = document.createElement('div');
-        card.className = 'order-card';
+        const card = cardTemplate.content.cloneNode(true);
+        card.querySelector('.order-number').textContent = `Замовлення #${order.id}`;
+        card.querySelector('.order-date').textContent = `📅 ${createdDate}`;
 
-        const header = document.createElement('div');
-        header.className = 'order-header';
-        header.innerHTML = `
-            <strong>Замовлення #${order.id}</strong>
-            <span style="color: #94a3b8; font-size: 14px;">📅 ${createdDate}</span>
-        `;
-
-        const itemsList = document.createElement('div');
-        itemsList.className = 'order-items-list';
+        const itemsList = card.querySelector('.order-items-list');
 
         order.items.forEach(item => {
-            const row = document.createElement('div');
-            row.className = 'order-item-row';
+            const row = itemTemplate.content.cloneNode(true);
 
-            const link = document.createElement('a');
+            const link = row.querySelector('.event-link');
             link.href = `event.html?id=${item.event.id}`;
-            link.className = 'event-link';
             link.textContent = item.event.title;
 
             const subtotal = Number(item.subtotal).toFixed(2);
-            const details = document.createElement('span');
-            details.style.color = '#cbd5e1';
-            details.textContent = ` — ${item.amount} шт. × ${item.price} грн = ${subtotal} грн`;
+            const details = row.querySelector('.order-item-details');
 
-            row.appendChild(link);
-            row.appendChild(details);
+            if (item.seat) {
+                const sectorText = item.seat.sector ? `${item.seat.sector}, ` : '';
+                const catText = item.seat.category === 'vip'
+                    ? ' (VIP)'
+                    : item.seat.category === 'wheelchair'
+                    ? ' (Інклюзивне)'
+                    : '';
+                details.textContent = ` — ${sectorText}Ряд ${item.seat.row}, Місце ${item.seat.number}${catText} • ${subtotal} грн`;
+            } else {
+                details.textContent = ` — ${item.amount} шт. × ${item.price} грн = ${subtotal} грн`;
+            }
+
             itemsList.appendChild(row);
         });
 
         const totalFormatted = Number(order.total_price).toFixed(2);
-        const footer = document.createElement('div');
-        footer.className = 'order-footer';
-        footer.innerHTML = `Разом сплачено: <strong style="color: #d8b4fe; font-size: 18px;">${totalFormatted} грн</strong>`;
+        card.querySelector('.order-total').textContent = `${totalFormatted} грн`;
 
-        card.appendChild(header);
-        card.appendChild(itemsList);
-        card.appendChild(footer);
         container.appendChild(card);
     });
 }
