@@ -136,9 +136,24 @@ function ensureHeaderSearchIcon() {
     navLinks.insertBefore(searchLink, navLinks.firstChild);
 }
 
+function updateSiteFooter() {
+    const footer = document.querySelector('.site-footer');
+    if (!footer) return;
+
+    footer.innerHTML = `
+        <p>&copy; 2026 Developed by Viktoria Matiitso, Inna Burdeyna, Oleksandra Muratova</p>
+        <p class="footer-discord">
+            <a href="https://discord.gg/fVKG84xTsg" target="_blank" rel="noopener noreferrer" class="footer-discord-link">
+                💬 Приєднатися до Discord-спільноти та чат-бота Eventify
+            </a>
+        </p>
+    `;
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     checkAuthStatus();
     ensureHeaderSearchIcon();
+    updateSiteFooter();
     if (document.getElementById('events-container')) {
         fetchEvents();
     }
