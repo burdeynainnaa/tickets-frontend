@@ -23,14 +23,17 @@
             <div class="event-detail-card">
                 <h1>🛒 Мій кошик</h1>
 
-                <div id="cart-error" class="global-error" style="display: none;"></div>
-                <div id="cart-success" class="global-success" style="display: none;"></div>
-
-                <div id="cart-container">
-                    <p style="color: #94a3b8;">Завантаження кошика...</p>
+                <div id="cart-error" class="global-error hidden"></div>
+                <div id="cart-success" class="global-success hidden">
+                    <span id="cart-success-text"></span>
+                    <a id="cart-orders-link" href="orders.html" class="hidden">Переглянути мої замовлення</a>
                 </div>
 
-                <div id="cart-summary" class="cart-summary" style="display: none;">
+                <div id="cart-container">
+                    <p class="muted-text">Завантаження кошика...</p>
+                </div>
+
+                <div id="cart-summary" class="cart-summary hidden">
                     <p class="cart-total">Загальна сума: <strong id="cart-total-price">0 грн</strong></p>
                     <div class="event-buttons">
                         <button id="checkout-btn" class="buy-ticket-btn">Оформити замовлення</button>
@@ -40,8 +43,25 @@
             </div>
         </main>
 
+        <template id="cart-empty-template">
+            <p class="cart-empty-text">Ваш кошик порожній.</p>
+            <a href="index.html" class="buy-ticket-btn card-btn-link">Перейти до подій</a>
+        </template>
+
+        <template id="cart-item-template">
+            <div class="cart-item">
+                <div class="cart-item-info">
+                    <h3><a class="event-link"></a></h3>
+                    <p class="cart-item-date"></p>
+                    <p class="cart-item-details"></p>
+                    <p class="cart-item-price-line hidden"></p>
+                </div>
+                <button class="remove-cart-btn">Видалити</button>
+            </div>
+        </template>
+
         <footer class="site-footer">
-            <p>© 2026 Developed by Viktoria Matiitso</p>
+            <p>© 2026 Eventify</p>
         </footer>
 
         <script src="script.js"></script>
