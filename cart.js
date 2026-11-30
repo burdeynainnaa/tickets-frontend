@@ -30,10 +30,10 @@ async function fetchCart() {
         renderCart(items);
     } catch (error) {
         console.error('Помилка:', error);
-        container.innerHTML = '';
-        summaryDiv.style.display = 'none';
+        container.textContent = '';
+        summaryDiv.classList.add('hidden');
         errorDiv.textContent = 'Не вдалося завантажити кошик. Спробуйте оновити сторінку.';
-        errorDiv.style.display = 'block';
+        errorDiv.classList.remove('hidden');
     }
 }
 
@@ -42,21 +42,22 @@ function renderCart(items) {
     const summaryDiv = document.getElementById('cart-summary');
     const totalPriceEl = document.getElementById('cart-total-price');
 
-    container.innerHTML = '';
+    container.textContent = '';
 
     if (items.length === 0) {
-        summaryDiv.style.display = 'none';
-        container.innerHTML = `
-            <p style="color: #94a3b8; margin: 20px 0;">Ваш кошик порожній.</p>
-            <a href="index.html" class="buy-ticket-btn" style="display: inline-block; text-decoration: none;">Перейти до подій</a>
-        `;
+        summaryDiv.classList.add('hidden');
+        const emptyTemplate = document.getElementById('cart-empty-template');
+        container.appendChild(emptyTemplate.content.cloneNode(true));
         return;
     }
 
+    const itemTemplate = document.getElementById('cart-item-template');
     let totalPrice = 0;
 
     items.forEach(item => {
-        const price = parseFloat(item.event.price);
+        const price = item.seat
+            ? parseFloat(item.seat.price)
+            : parseFloat(item.event.price);
         const itemTotal = Number((price * item.amount).toFixed(2));
         totalPrice = Number((totalPrice + itemTotal).toFixed(2));
 
@@ -69,33 +70,50 @@ function renderCart(items) {
             minute: '2-digit'
         });
 
-        const row = document.createElement('div');
-        row.className = 'cart-item';
-        row.innerHTML = `
-            <div class="cart-item-info">
-                <h3><a href="event.html?id=${item.event.id}" class="event-link">${item.event.title}</a></h3>
-                <p>📅 ${formattedDate}</p>
-                <p>🎫 Кількість: <strong>${item.amount}</strong> × ${price} грн = <strong>${itemTotal} грн</strong></p>
-            </div>
-            <button class="remove-cart-btn" data-id="${item.id}">Видалити</button>
-        `;
+        const row = itemTemplate.content.cloneNode(true);
+        const link = row.querySelector('.event-link');
+        link.href = `event.html?id=${item.event.id}`;
+        link.textContent = item.event.title;
+
+        row.querySelector('.cart-item-date').textContent = `📅 ${formattedDate}`;
+
+        const detailsEl = row.querySelector('.cart-item-details');
+        const priceLineEl = row.querySelector('.cart-item-price-line');
+
+        if (item.seat) {
+            const sectorText = item.seat.sector ? `${item.seat.sector}, ` : '';
+            const categoryText = item.seat.category === 'vip'
+                ? ' (VIP)'
+                : item.seat.category === 'wheelchair'
+                ? ' (Інклюзивне)'
+                : '';
+
+            detailsEl.textContent = `💺 Місце: ${sectorText}Ряд ${item.seat.row}, Місце ${item.seat.number}${categoryText}`;
+            priceLineEl.textContent = `💰 Вартість: ${itemTotal} грн (бронь діє 15 хв)`;
+            priceLineEl.classList.remove('hidden');
+        } else {
+            detailsEl.textContent = `🎫 Кількість: ${item.amount} × ${price} грн = ${itemTotal} грн`;
+        }
+
+        const btn = row.querySelector('.remove-cart-btn');
+        btn.addEventListener('click', () => removeCartItem(item.id, btn));
+
         container.appendChild(row);
     });
 
     totalPriceEl.textContent = `${totalPrice} грн`;
-    summaryDiv.style.display = 'block';
-
-    document.querySelectorAll('.remove-cart-btn').forEach(btn => {
-        btn.addEventListener('click', () => removeCartItem(btn.dataset.id, btn));
-    });
+    summaryDiv.classList.remove('hidden');
 }
 
 async function removeCartItem(itemId, button) {
     const errorDiv = document.getElementById('cart-error');
     const successDiv = document.getElementById('cart-success');
+    const successText = document.getElementById('cart-success-text');
+    const ordersLink = document.getElementById('cart-orders-link');
 
-    errorDiv.style.display = 'none';
-    successDiv.style.display = 'none';
+    errorDiv.classList.add('hidden');
+    successDiv.classList.add('hidden');
+    ordersLink.classList.add('hidden');
     button.disabled = true;
     button.textContent = 'Видалення...';
 
@@ -105,8 +123,8 @@ async function removeCartItem(itemId, button) {
         });
 
         if (response.status === 204) {
-            successDiv.textContent = 'Позицію видалено з кошика.';
-            successDiv.style.display = 'block';
+            successText.textContent = 'Позицію видалено з кошика.';
+            successDiv.classList.remove('hidden');
             await fetchCart();
         } else {
             throw new Error('Не вдалося видалити позицію');
@@ -114,7 +132,7 @@ async function removeCartItem(itemId, button) {
     } catch (error) {
         console.error('Помилка видалення:', error);
         errorDiv.textContent = 'Не вдалося видалити позицію з кошика.';
-        errorDiv.style.display = 'block';
+        errorDiv.classList.remove('hidden');
         button.disabled = false;
         button.textContent = 'Видалити';
     }
@@ -124,9 +142,12 @@ async function checkoutOrder() {
     const checkoutBtn = document.getElementById('checkout-btn');
     const errorDiv = document.getElementById('cart-error');
     const successDiv = document.getElementById('cart-success');
+    const successText = document.getElementById('cart-success-text');
+    const ordersLink = document.getElementById('cart-orders-link');
 
-    errorDiv.style.display = 'none';
-    successDiv.style.display = 'none';
+    errorDiv.classList.add('hidden');
+    successDiv.classList.add('hidden');
+    ordersLink.classList.add('hidden');
     checkoutBtn.disabled = true;
     checkoutBtn.textContent = 'Оформлення...';
 
@@ -135,17 +156,18 @@ async function checkoutOrder() {
         const data = await response.json();
 
         if (response.status === 201) {
-            successDiv.innerHTML = `Замовлення #${data.id} успішно оформлено! <a href="orders.html" style="color: #4ade80; text-decoration: underline;">Переглянути мої замовлення</a>`;
-            successDiv.style.display = 'block';
+            successText.textContent = `Замовлення #${data.id} успішно оформлено! `;
+            ordersLink.classList.remove('hidden');
+            successDiv.classList.remove('hidden');
             await fetchCart();
         } else {
             errorDiv.textContent = data.error || 'Не вдалося оформити замовлення.';
-            errorDiv.style.display = 'block';
+            errorDiv.classList.remove('hidden');
         }
     } catch (error) {
         console.error('Помилка оформлення замовлення:', error);
         errorDiv.textContent = 'Не вдалося з\'єднатися з сервером.';
-        errorDiv.style.display = 'block';
+        errorDiv.classList.remove('hidden');
     } finally {
         checkoutBtn.disabled = false;
         checkoutBtn.textContent = 'Оформити замовлення';
