@@ -9,6 +9,12 @@ document.addEventListener('DOMContentLoaded', () => {
     fetchOrders();
 });
 
+function getSeatCategorySuffix(category) {
+    if (category === 'vip') return ' (VIP)';
+    if (category === 'wheelchair') return ' (Інклюзивне)';
+    return '';
+}
+
 async function fetchOrders() {
     const container = document.getElementById('orders-container');
     const errorDiv = document.getElementById('orders-error');
@@ -33,13 +39,19 @@ function renderOrders(orders) {
     container.textContent = '';
 
     if (orders.length === 0) {
-        const emptyTemplate = document.getElementById('orders-empty-template');
-        container.appendChild(emptyTemplate.content.cloneNode(true));
+        const emptyText = document.createElement('p');
+        emptyText.className = 'cart-empty-text';
+        emptyText.textContent = 'У вас ще немає оформлених замовлень.';
+
+        const eventsLink = document.createElement('a');
+        eventsLink.href = 'index.html';
+        eventsLink.className = 'buy-ticket-btn card-btn-link';
+        eventsLink.textContent = 'Перейти до подій';
+
+        container.appendChild(emptyText);
+        container.appendChild(eventsLink);
         return;
     }
-
-    const cardTemplate = document.getElementById('order-card-template');
-    const itemTemplate = document.getElementById('order-item-template');
 
     orders.forEach(order => {
         const createdDate = new Date(order.created_at).toLocaleString('uk-UA', {
@@ -47,43 +59,67 @@ function renderOrders(orders) {
             month: '2-digit',
             year: 'numeric',
             hour: '2-digit',
-            minute: '2-digit'
+            minute: '2-digit',
         });
 
-        const card = cardTemplate.content.cloneNode(true);
-        card.querySelector('.order-number').textContent = `Замовлення #${order.id}`;
-        card.querySelector('.order-date').textContent = `📅 ${createdDate}`;
+        const card = document.createElement('div');
+        card.className = 'order-card';
 
-        const itemsList = card.querySelector('.order-items-list');
+        const header = document.createElement('div');
+        header.className = 'order-header';
+
+        const numberEl = document.createElement('strong');
+        numberEl.className = 'order-number';
+        numberEl.textContent = `Замовлення #${order.id}`;
+
+        const dateEl = document.createElement('span');
+        dateEl.className = 'order-date';
+        dateEl.textContent = `📅 ${createdDate}`;
+
+        header.appendChild(numberEl);
+        header.appendChild(dateEl);
+
+        const itemsList = document.createElement('div');
+        itemsList.className = 'order-items-list';
 
         order.items.forEach(item => {
-            const row = itemTemplate.content.cloneNode(true);
+            const row = document.createElement('div');
+            row.className = 'order-item-row';
 
-            const link = row.querySelector('.event-link');
+            const link = document.createElement('a');
+            link.className = 'event-link';
             link.href = `event.html?id=${item.event.id}`;
             link.textContent = item.event.title;
 
             const subtotal = Number(item.subtotal).toFixed(2);
-            const details = row.querySelector('.order-item-details');
+            const details = document.createElement('span');
+            details.className = 'order-item-details';
 
             if (item.seat) {
                 const sectorText = item.seat.sector ? `${item.seat.sector}, ` : '';
-                const catText = item.seat.category === 'vip'
-                    ? ' (VIP)'
-                    : item.seat.category === 'wheelchair'
-                    ? ' (Інклюзивне)'
-                    : '';
-                details.textContent = ` — ${sectorText}Ряд ${item.seat.row}, Місце ${item.seat.number}${catText} • ${subtotal} грн`;
+                const categoryText = getSeatCategorySuffix(item.seat.category);
+                details.textContent = ` — ${sectorText}Ряд ${item.seat.row}, Місце ${item.seat.number}${categoryText} • ${subtotal} грн`;
             } else {
                 details.textContent = ` — ${item.amount} шт. × ${item.price} грн = ${subtotal} грн`;
             }
 
+            row.appendChild(link);
+            row.appendChild(details);
             itemsList.appendChild(row);
         });
 
-        const totalFormatted = Number(order.total_price).toFixed(2);
-        card.querySelector('.order-total').textContent = `${totalFormatted} грн`;
+        const footer = document.createElement('div');
+        footer.className = 'order-footer';
+        footer.textContent = 'Разом сплачено: ';
 
+        const totalEl = document.createElement('strong');
+        totalEl.className = 'order-total';
+        totalEl.textContent = `${Number(order.total_price).toFixed(2)} грн`;
+        footer.appendChild(totalEl);
+
+        card.appendChild(header);
+        card.appendChild(itemsList);
+        card.appendChild(footer);
         container.appendChild(card);
     });
 }
