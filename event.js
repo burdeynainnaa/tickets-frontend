@@ -3,16 +3,43 @@ const eventId = urlParams.get('id');
 
 const API_URL = `http://127.0.0.1:8000/api/events/${eventId}`;
 const SEATS_API_URL = `http://127.0.0.1:8000/api/events/${eventId}/seats/`;
+const CART_API_URL = 'http://127.0.0.1:8000/api/cart/';
 const SVG_NS = 'http://www.w3.org/2000/svg';
-
-let currentEvent = null;
-let selectedSeats = [];
 
 const CATEGORY_LABELS = {
     standard: 'Стандарт',
     vip: 'VIP (+30%)',
-    wheelchair: 'Інклюзивне'
+    wheelchair: 'Інклюзивне (-20%)',
 };
+
+let currentEvent = null;
+let selectedSeats = [];
+
+document.addEventListener('DOMContentLoaded', () => {
+    const addSeatsBtn = document.getElementById('add-seats-btn');
+    if (addSeatsBtn) {
+        addSeatsBtn.addEventListener('click', addSelectedSeatsToCart);
+    }
+
+    const addToCartBtn = document.getElementById('add-to-cart-btn');
+    if (addToCartBtn) {
+        addToCartBtn.addEventListener('click', () => {
+            if (currentEvent) {
+                addToCart(currentEvent.id);
+            }
+        });
+    }
+
+    fetchEventDetail();
+});
+
+function createSvgElement(tag, attributes) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [key, value] of Object.entries(attributes)) {
+        el.setAttribute(key, value);
+    }
+    return el;
+}
 
 async function fetchEventDetail() {
     const loadingEl = document.getElementById('event-loading');
@@ -46,13 +73,12 @@ async function fetchEventDetail() {
 
 function renderEventDetail(event) {
     const formattedPrice = parseFloat(event.price).toString();
-    const eventDate = new Date(event.date);
-    const formattedDate = eventDate.toLocaleString('uk-UA', {
+    const formattedDate = new Date(event.date).toLocaleString('uk-UA', {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',
         hour: '2-digit',
-        minute: '2-digit'
+        minute: '2-digit',
     });
 
     const categoryName = event.category?.name || event.category || 'Не вказано';
@@ -74,10 +100,8 @@ function renderEventDetail(event) {
     if (event.hall) {
         document.getElementById('hall-section').classList.remove('hidden');
         document.getElementById('hall-buttons').classList.remove('hidden');
-        document.getElementById('add-seats-btn').addEventListener('click', addSelectedSeatsToCart);
     } else {
         document.getElementById('ticket-buttons').classList.remove('hidden');
-        document.getElementById('add-to-cart-btn').addEventListener('click', () => addToCart(event.id));
     }
 }
 
@@ -120,6 +144,11 @@ function renderHallSvg(hallData) {
         return;
     }
 
+    const availableIds = new Set(
+        hallData.seats.filter(seat => seat.is_available).map(seat => seat.id)
+    );
+    selectedSeats = selectedSeats.filter(seat => availableIds.has(seat.id));
+
     const width = hallData.width || 800;
     const height = hallData.height || 520;
     const stageLabel = hallData.stage_label || 'СЦЕНА';
@@ -129,45 +158,55 @@ function renderHallSvg(hallData) {
     svg.textContent = '';
     svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
 
-    const stageRect = document.createElementNS(SVG_NS, 'rect');
-    stageRect.setAttribute('x', stageX);
-    stageRect.setAttribute('y', 14);
-    stageRect.setAttribute('width', stageWidth);
-    stageRect.setAttribute('height', 34);
-    stageRect.setAttribute('rx', 8);
-    stageRect.setAttribute('class', 'hall-stage-rect');
-    svg.appendChild(stageRect);
+    svg.appendChild(
+        createSvgElement('rect', {
+            x: stageX,
+            y: 14,
+            width: stageWidth,
+            height: 34,
+            rx: 8,
+            class: 'hall-stage-rect',
+        })
+    );
 
-    const stageText = document.createElementNS(SVG_NS, 'text');
-    stageText.setAttribute('x', width / 2);
-    stageText.setAttribute('y', 36);
-    stageText.setAttribute('text-anchor', 'middle');
-    stageText.setAttribute('class', 'hall-stage-text');
+    const stageText = createSvgElement('text', {
+        x: width / 2,
+        y: 36,
+        'text-anchor': 'middle',
+        class: 'hall-stage-text',
+    });
     stageText.textContent = stageLabel;
     svg.appendChild(stageText);
 
     hallData.seats.forEach(seat => {
         const isSelected = selectedSeats.some(s => s.id === seat.id);
-        const stateClass = !seat.is_available
-            ? 'occupied'
-            : (isSelected ? 'selected' : seat.category);
+        let stateClass = seat.category;
+        if (!seat.is_available) {
+            stateClass = 'occupied';
+        } else if (isSelected) {
+            stateClass = 'selected';
+        }
 
-        const group = document.createElementNS(SVG_NS, 'g');
-        group.setAttribute('class', `seat-node ${stateClass}`);
-        group.dataset.seatId = seat.id;
+        const group = createSvgElement('g', {
+            class: `seat-node ${stateClass}`,
+            'data-seat-id': seat.id,
+        });
 
-        const rect = document.createElementNS(SVG_NS, 'rect');
-        rect.setAttribute('x', seat.x - 14);
-        rect.setAttribute('y', seat.y - 14);
-        rect.setAttribute('width', 28);
-        rect.setAttribute('height', 28);
-        rect.setAttribute('rx', 6);
-        group.appendChild(rect);
+        group.appendChild(
+            createSvgElement('rect', {
+                x: seat.x - 14,
+                y: seat.y - 14,
+                width: 28,
+                height: 28,
+                rx: 6,
+            })
+        );
 
-        const text = document.createElementNS(SVG_NS, 'text');
-        text.setAttribute('x', seat.x);
-        text.setAttribute('y', seat.y + 4);
-        text.setAttribute('text-anchor', 'middle');
+        const text = createSvgElement('text', {
+            x: seat.x,
+            y: seat.y + 4,
+            'text-anchor': 'middle',
+        });
         text.textContent = seat.number;
         group.appendChild(text);
 
@@ -212,7 +251,6 @@ function updateSelectedSeatsUI() {
     const listEl = document.getElementById('selected-seats-list');
     const totalEl = document.getElementById('selected-seats-total-price');
     const addBtn = document.getElementById('add-seats-btn');
-    const chipTemplate = document.getElementById('selected-seat-chip-template');
 
     if (!panel || !addBtn) return;
 
@@ -231,13 +269,20 @@ function updateSelectedSeatsUI() {
     selectedSeats.forEach(seat => {
         const price = parseFloat(seat.price);
         total = Number((total + price).toFixed(2));
-
         const sectorPrefix = seat.sector ? `${seat.sector}, ` : '';
-        const fragment = chipTemplate.content.cloneNode(true);
-        fragment.querySelector('.chip-label').textContent =
-            `${sectorPrefix}Ряд ${seat.row}, Місце ${seat.number} (${price} грн)`;
 
-        fragment.querySelector('.chip-remove-btn').addEventListener('click', () => {
+        const chip = document.createElement('span');
+        chip.className = 'selected-seat-chip';
+
+        const label = document.createElement('span');
+        label.className = 'chip-label';
+        label.textContent = `${sectorPrefix}Ряд ${seat.row}, Місце ${seat.number} (${price} грн)`;
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'chip-remove-btn';
+        removeBtn.textContent = '×';
+        removeBtn.addEventListener('click', () => {
             selectedSeats = selectedSeats.filter(s => s.id !== seat.id);
             const node = document.querySelector(`.seat-node[data-seat-id="${seat.id}"]`);
             if (node) {
@@ -246,7 +291,9 @@ function updateSelectedSeatsUI() {
             updateSelectedSeatsUI();
         });
 
-        listEl.appendChild(fragment);
+        chip.appendChild(label);
+        chip.appendChild(removeBtn);
+        listEl.appendChild(chip);
     });
 
     totalEl.textContent = `${total} грн`;
@@ -274,49 +321,58 @@ async function addSelectedSeatsToCart() {
     msgDiv.classList.add('hidden');
     msgLink.classList.add('hidden');
 
-    let addedCount = 0;
+    const addedSeats = [];
+    let failedSeat = null;
     let errorMessage = '';
 
     for (const seat of selectedSeats) {
         try {
-            const response = await apiFetch('http://127.0.0.1:8000/api/cart/', {
+            const response = await apiFetch(CART_API_URL, {
                 method: 'POST',
                 body: JSON.stringify({ event_id: currentEvent.id, seat_id: seat.id }),
             });
-
             const data = await response.json();
 
             if (response.status === 201) {
-                addedCount += 1;
+                addedSeats.push(seat);
             } else {
-                errorMessage = data.seat_id?.[0] || data.event_id?.[0] || `Не вдалося забронювати Ряд ${seat.row}, Місце ${seat.number}`;
+                failedSeat = seat;
+                errorMessage = data.seat_id?.[0] || data.event_id?.[0] || 'місце вже недоступне';
                 break;
             }
         } catch (error) {
             console.error('Помилка:', error);
-            errorMessage = 'Не вдалося з\'єднатися з сервером.';
+            failedSeat = seat;
+            errorMessage = 'не вдалося з\'єднатися з сервером';
             break;
         }
     }
 
-    selectedSeats = [];
+    const addedIds = new Set(addedSeats.map(s => s.id));
+    selectedSeats = selectedSeats.filter(
+        s => !addedIds.has(s.id) && (!failedSeat || s.id !== failedSeat.id)
+    );
+
     await loadHallSeats();
 
-    if (errorMessage && addedCount === 0) {
+    if (!errorMessage) {
+        msgDiv.className = 'global-success';
+        msgText.textContent = `Місця (${addedSeats.length}) заброньовано на 15 хвилин і додано в кошик! `;
+        msgLink.classList.remove('hidden');
+    } else if (addedSeats.length > 0) {
+        const addedLabels = addedSeats.map(s => `Ряд ${s.row}, Місце ${s.number}`).join('; ');
+        const failedLabel = failedSeat ? ` (Ряд ${failedSeat.row}, Місце ${failedSeat.number})` : '';
         msgDiv.className = 'global-error';
-        msgText.textContent = errorMessage;
-    } else if (errorMessage && addedCount > 0) {
-        msgDiv.className = 'global-error';
-        msgText.textContent = `Додано місць: ${addedCount}. Помилка: ${errorMessage}. `;
+        msgText.textContent = `У кошик додано: ${addedLabels}. Не вдалося додати${failedLabel}: ${errorMessage}. `;
         msgLink.classList.remove('hidden');
     } else {
-        msgDiv.className = 'global-success';
-        msgText.textContent = `Місця (${addedCount}) заброньовано на 15 хвилин і додано в кошик! `;
-        msgLink.classList.remove('hidden');
+        const failedLabel = failedSeat ? `Ряд ${failedSeat.row}, Місце ${failedSeat.number}: ` : '';
+        msgDiv.className = 'global-error';
+        msgText.textContent = `Не вдалося забронювати ${failedLabel}${errorMessage}.`;
     }
 }
 
-async function addToCart(eventId) {
+async function addToCart(targetEventId) {
     const accessToken = localStorage.getItem('access_token');
     if (!accessToken) {
         const currentUrl = encodeURIComponent(window.location.pathname + window.location.search);
@@ -345,11 +401,10 @@ async function addToCart(eventId) {
     msgLink.classList.add('hidden');
 
     try {
-        const response = await apiFetch('http://127.0.0.1:8000/api/cart/', {
+        const response = await apiFetch(CART_API_URL, {
             method: 'POST',
-            body: JSON.stringify({ event_id: eventId, amount: amount }),
+            body: JSON.stringify({ event_id: targetEventId, amount: amount }),
         });
-
         const data = await response.json();
 
         if (response.status === 201) {
@@ -369,5 +424,3 @@ async function addToCart(eventId) {
         btn.textContent = 'Додати в кошик';
     }
 }
-
-fetchEventDetail();
