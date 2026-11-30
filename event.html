@@ -14,18 +14,89 @@
                     <a href="artists.html">Артисти</a>
                     <a href="venues.html">Майданчики</a>
                     <a href="about.html">Про нас</a>
-                    <span id="auth-nav" style="display: inline-flex; gap: 15px; margin-left: 10px;"></span>
+                    <span id="auth-nav" class="auth-nav-group"></span>
                 </nav>
             </div>
         </header>
+
         <main class="main-container">
             <div id="event-detail-container" class="event-detail-card">
-                <p>Завантаження інформації про подію...</p>
+                <p id="event-loading">Завантаження інформації про подію...</p>
+                <p id="event-error" class="error-message hidden"></p>
+
+                <div id="event-content" class="hidden">
+                    <h1 id="event-title"></h1>
+                    <p id="event-description" class="event-description-large"></p>
+
+                    <div class="event-info-box">
+                        <p><strong>📅 Дата та час:</strong> <span id="event-date"></span></p>
+                        <p><strong>💰 Вартість квитка:</strong> <span id="event-price"></span></p>
+                        <p><strong>🎭 Категорія:</strong> <span id="event-category"></span></p>
+                        <p><strong>🎤 Артист:</strong> <span id="event-artist"></span></p>
+                        <p><strong>📍 Майданчик:</strong> <span id="event-venue"></span></p>
+                    </div>
+
+                    <div id="hall-section" class="hall-section hidden">
+                        <div class="hall-header">
+                            <h3 id="hall-title">🎭 Вибір місць у залі</h3>
+                            <div class="seat-legend">
+                                <span class="legend-item"><span class="legend-dot standard"></span> Стандарт</span>
+                                <span class="legend-item"><span class="legend-dot vip"></span> VIP</span>
+                                <span class="legend-item"><span class="legend-dot wheelchair"></span> Інклюзивне</span>
+                                <span class="legend-item"><span class="legend-dot selected"></span> Обрано</span>
+                                <span class="legend-item"><span class="legend-dot occupied"></span> Зайнято</span>
+                            </div>
+                        </div>
+
+                        <div id="seat-hover-info" class="seat-hover-info">
+                            Наведіть на місце або натисніть, щоб обрати
+                        </div>
+
+                        <div id="hall-map-wrapper" class="hall-map-wrapper">
+                            <p id="hall-loading" class="hall-status-text">Завантаження схеми залу...</p>
+                            <p id="hall-error" class="error-message hidden"></p>
+                            <svg id="hall-svg" class="hall-svg hidden"></svg>
+                        </div>
+
+                        <div id="selected-seats-panel" class="selected-seats-panel hidden">
+                            <div id="selected-seats-list" class="selected-seats-list"></div>
+                            <p class="selected-seats-total">
+                                Разом за обрані місця: <strong id="selected-seats-total-price">0 грн</strong>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div id="cart-msg" class="hidden">
+                        <span id="cart-msg-text"></span>
+                        <a id="cart-msg-link" href="cart.html" class="hidden">Перейти до кошика</a>
+                    </div>
+
+                    <div id="hall-buttons" class="event-buttons hidden">
+                        <button id="add-seats-btn" class="buy-ticket-btn" disabled>Оберіть місце на схемі</button>
+                        <a href="index.html" class="back-btn">← Назад до каталогу</a>
+                    </div>
+
+                    <div id="ticket-buttons" class="event-buttons hidden">
+                        <label for="ticket-amount" class="ticket-amount-label">Кількість:</label>
+                        <input type="number" id="ticket-amount" value="1" min="1" max="999" class="amount-input">
+                        <button id="add-to-cart-btn" class="buy-ticket-btn">Додати в кошик</button>
+                        <a href="index.html" class="back-btn">← Назад до каталогу</a>
+                    </div>
+                </div>
             </div>
         </main>
+
+        <template id="selected-seat-chip-template">
+            <span class="selected-seat-chip">
+                <span class="chip-label"></span>
+                <button type="button" class="chip-remove-btn">×</button>
+            </span>
+        </template>
+
         <footer class="site-footer">
             <p>&copy; 2026 Developed by Viktoria Matiitso</p>
         </footer>
+
         <script src="event.js"></script>
         <script src="script.js"></script>
     </body>
