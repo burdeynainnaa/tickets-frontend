@@ -14,6 +14,12 @@ document.addEventListener('DOMContentLoaded', () => {
     fetchCart();
 });
 
+function getSeatCategorySuffix(category) {
+    if (category === 'vip') return ' (VIP)';
+    if (category === 'wheelchair') return ' (Інклюзивне)';
+    return '';
+}
+
 async function fetchCart() {
     const container = document.getElementById('cart-container');
     const summaryDiv = document.getElementById('cart-summary');
@@ -46,58 +52,82 @@ function renderCart(items) {
 
     if (items.length === 0) {
         summaryDiv.classList.add('hidden');
-        const emptyTemplate = document.getElementById('cart-empty-template');
-        container.appendChild(emptyTemplate.content.cloneNode(true));
+
+        const emptyText = document.createElement('p');
+        emptyText.className = 'cart-empty-text';
+        emptyText.textContent = 'Ваш кошик порожній.';
+
+        const eventsLink = document.createElement('a');
+        eventsLink.href = 'index.html';
+        eventsLink.className = 'buy-ticket-btn card-btn-link';
+        eventsLink.textContent = 'Перейти до подій';
+
+        container.appendChild(emptyText);
+        container.appendChild(eventsLink);
         return;
     }
 
-    const itemTemplate = document.getElementById('cart-item-template');
     let totalPrice = 0;
 
     items.forEach(item => {
-        const price = item.seat
+        const unitPrice = item.seat
             ? parseFloat(item.seat.price)
             : parseFloat(item.event.price);
-        const itemTotal = Number((price * item.amount).toFixed(2));
+        const itemTotal = Number((unitPrice * item.amount).toFixed(2));
         totalPrice = Number((totalPrice + itemTotal).toFixed(2));
 
-        const eventDate = new Date(item.event.date);
-        const formattedDate = eventDate.toLocaleString('uk-UA', {
+        const formattedDate = new Date(item.event.date).toLocaleString('uk-UA', {
             day: '2-digit',
             month: '2-digit',
             year: 'numeric',
             hour: '2-digit',
-            minute: '2-digit'
+            minute: '2-digit',
         });
 
-        const row = itemTemplate.content.cloneNode(true);
-        const link = row.querySelector('.event-link');
+        const row = document.createElement('div');
+        row.className = 'cart-item';
+
+        const info = document.createElement('div');
+        info.className = 'cart-item-info';
+
+        const title = document.createElement('h3');
+        const link = document.createElement('a');
+        link.className = 'event-link';
         link.href = `event.html?id=${item.event.id}`;
         link.textContent = item.event.title;
+        title.appendChild(link);
 
-        row.querySelector('.cart-item-date').textContent = `📅 ${formattedDate}`;
+        const dateEl = document.createElement('p');
+        dateEl.className = 'cart-item-date';
+        dateEl.textContent = `📅 ${formattedDate}`;
 
-        const detailsEl = row.querySelector('.cart-item-details');
-        const priceLineEl = row.querySelector('.cart-item-price-line');
+        const detailsEl = document.createElement('p');
+        detailsEl.className = 'cart-item-details';
+
+        info.appendChild(title);
+        info.appendChild(dateEl);
+        info.appendChild(detailsEl);
 
         if (item.seat) {
             const sectorText = item.seat.sector ? `${item.seat.sector}, ` : '';
-            const categoryText = item.seat.category === 'vip'
-                ? ' (VIP)'
-                : item.seat.category === 'wheelchair'
-                ? ' (Інклюзивне)'
-                : '';
-
+            const categoryText = getSeatCategorySuffix(item.seat.category);
             detailsEl.textContent = `💺 Місце: ${sectorText}Ряд ${item.seat.row}, Місце ${item.seat.number}${categoryText}`;
+
+            const priceLineEl = document.createElement('p');
+            priceLineEl.className = 'cart-item-price-line';
             priceLineEl.textContent = `💰 Вартість: ${itemTotal} грн (бронь діє 15 хв)`;
-            priceLineEl.classList.remove('hidden');
+            info.appendChild(priceLineEl);
         } else {
-            detailsEl.textContent = `🎫 Кількість: ${item.amount} × ${price} грн = ${itemTotal} грн`;
+            detailsEl.textContent = `🎫 Кількість: ${item.amount} × ${unitPrice} грн = ${itemTotal} грн`;
         }
 
-        const btn = row.querySelector('.remove-cart-btn');
+        const btn = document.createElement('button');
+        btn.className = 'remove-cart-btn';
+        btn.textContent = 'Видалити';
         btn.addEventListener('click', () => removeCartItem(item.id, btn));
 
+        row.appendChild(info);
+        row.appendChild(btn);
         container.appendChild(row);
     });
 
