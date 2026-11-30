@@ -149,19 +149,38 @@ function renderHallSvg(hallData) {
     );
     selectedSeats = selectedSeats.filter(seat => availableIds.has(seat.id));
 
-    const width = hallData.width || 800;
-    const height = hallData.height || 520;
+    const minSeatX = Math.min(...hallData.seats.map(seat => seat.x - 14));
+    const maxSeatX = Math.max(...hallData.seats.map(seat => seat.x + 14));
+    const minSeatY = Math.min(...hallData.seats.map(seat => seat.y - 14));
+    const maxSeatY = Math.max(...hallData.seats.map(seat => seat.y + 14));
+
+    const seatsWidth = maxSeatX - minSeatX;
+    const seatsCenterX = (minSeatX + maxSeatX) / 2;
     const stageLabel = hallData.stage_label || 'СЦЕНА';
-    const stageWidth = Math.min(420, width - 80);
-    const stageX = (width - stageWidth) / 2;
+    const stageWidth = Math.min(420, Math.max(160, seatsWidth));
+    const stageX = seatsCenterX - stageWidth / 2;
+    const stageY = Math.min(14, minSeatY - 50);
+
+    const padding = 24;
+    const leftBound = Math.min(minSeatX, stageX);
+    const rightBound = Math.max(maxSeatX, stageX + stageWidth);
+    const topBound = Math.min(minSeatY, stageY);
+    const bottomBound = Math.max(maxSeatY, stageY + 34);
+
+    const viewMinX = leftBound - padding;
+    const viewMinY = topBound - padding;
+    const viewWidth = rightBound - leftBound + padding * 2;
+    const viewHeight = bottomBound - topBound + padding * 2;
 
     svg.textContent = '';
-    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    svg.setAttribute('viewBox', `${viewMinX} ${viewMinY} ${viewWidth} ${viewHeight}`);
+    svg.style.maxWidth = `${viewWidth}px`;
+    svg.style.margin = '0 auto';
 
     svg.appendChild(
         createSvgElement('rect', {
             x: stageX,
-            y: 14,
+            y: stageY,
             width: stageWidth,
             height: 34,
             rx: 8,
@@ -170,8 +189,8 @@ function renderHallSvg(hallData) {
     );
 
     const stageText = createSvgElement('text', {
-        x: width / 2,
-        y: 36,
+        x: seatsCenterX,
+        y: stageY + 22,
         'text-anchor': 'middle',
         class: 'hall-stage-text',
     });
