@@ -9,6 +9,12 @@ document.addEventListener('DOMContentLoaded', () => {
     fetchOrders();
 });
 
+function getSeatCategorySuffix(category) {
+    if (category === 'vip') return ' (VIP)';
+    if (category === 'wheelchair') return ' (Інклюзивне)';
+    return '';
+}
+
 async function fetchOrders() {
     const container = document.getElementById('orders-container');
     const errorDiv = document.getElementById('orders-error');
@@ -22,21 +28,28 @@ async function fetchOrders() {
         renderOrders(orders);
     } catch (error) {
         console.error('Помилка:', error);
-        container.innerHTML = '';
+        container.textContent = '';
         errorDiv.textContent = 'Не вдалося завантажити історію замовлень. Спробуйте оновити сторінку.';
-        errorDiv.style.display = 'block';
+        errorDiv.classList.remove('hidden');
     }
 }
 
 function renderOrders(orders) {
     const container = document.getElementById('orders-container');
-    container.innerHTML = '';
+    container.textContent = '';
 
     if (orders.length === 0) {
-        container.innerHTML = `
-            <p style="color: #94a3b8; margin: 20px 0;">У вас ще немає оформлених замовлень.</p>
-            <a href="index.html" class="buy-ticket-btn" style="display: inline-block; text-decoration: none;">Перейти до подій</a>
-        `;
+        const emptyText = document.createElement('p');
+        emptyText.className = 'cart-empty-text';
+        emptyText.textContent = 'У вас ще немає оформлених замовлень.';
+
+        const eventsLink = document.createElement('a');
+        eventsLink.href = 'index.html';
+        eventsLink.className = 'buy-ticket-btn card-btn-link';
+        eventsLink.textContent = 'Перейти до подій';
+
+        container.appendChild(emptyText);
+        container.appendChild(eventsLink);
         return;
     }
 
@@ -46,7 +59,7 @@ function renderOrders(orders) {
             month: '2-digit',
             year: 'numeric',
             hour: '2-digit',
-            minute: '2-digit'
+            minute: '2-digit',
         });
 
         const card = document.createElement('div');
@@ -54,10 +67,17 @@ function renderOrders(orders) {
 
         const header = document.createElement('div');
         header.className = 'order-header';
-        header.innerHTML = `
-            <strong>Замовлення #${order.id}</strong>
-            <span style="color: #94a3b8; font-size: 14px;">📅 ${createdDate}</span>
-        `;
+
+        const numberEl = document.createElement('strong');
+        numberEl.className = 'order-number';
+        numberEl.textContent = `Замовлення #${order.id}`;
+
+        const dateEl = document.createElement('span');
+        dateEl.className = 'order-date';
+        dateEl.textContent = `📅 ${createdDate}`;
+
+        header.appendChild(numberEl);
+        header.appendChild(dateEl);
 
         const itemsList = document.createElement('div');
         itemsList.className = 'order-items-list';
@@ -67,24 +87,35 @@ function renderOrders(orders) {
             row.className = 'order-item-row';
 
             const link = document.createElement('a');
-            link.href = `event.html?id=${item.event.id}`;
             link.className = 'event-link';
+            link.href = `event.html?id=${item.event.id}`;
             link.textContent = item.event.title;
 
             const subtotal = Number(item.subtotal).toFixed(2);
             const details = document.createElement('span');
-            details.style.color = '#cbd5e1';
-            details.textContent = ` — ${item.amount} шт. × ${item.price} грн = ${subtotal} грн`;
+            details.className = 'order-item-details';
+
+            if (item.seat) {
+                const sectorText = item.seat.sector ? `${item.seat.sector}, ` : '';
+                const categoryText = getSeatCategorySuffix(item.seat.category);
+                details.textContent = ` — ${sectorText}Ряд ${item.seat.row}, Місце ${item.seat.number}${categoryText} • ${subtotal} грн`;
+            } else {
+                details.textContent = ` — ${item.amount} шт. × ${item.price} грн = ${subtotal} грн`;
+            }
 
             row.appendChild(link);
             row.appendChild(details);
             itemsList.appendChild(row);
         });
 
-        const totalFormatted = Number(order.total_price).toFixed(2);
         const footer = document.createElement('div');
         footer.className = 'order-footer';
-        footer.innerHTML = `Разом сплачено: <strong style="color: #d8b4fe; font-size: 18px;">${totalFormatted} грн</strong>`;
+        footer.textContent = 'Разом сплачено: ';
+
+        const totalEl = document.createElement('strong');
+        totalEl.className = 'order-total';
+        totalEl.textContent = `${Number(order.total_price).toFixed(2)} грн`;
+        footer.appendChild(totalEl);
 
         card.appendChild(header);
         card.appendChild(itemsList);

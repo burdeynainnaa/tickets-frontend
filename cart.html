@@ -24,14 +24,17 @@
             <div class="event-detail-card">
                 <h1>🛒 Мій кошик</h1>
 
-                <div id="cart-error" class="global-error" style="display: none;"></div>
-                <div id="cart-success" class="global-success" style="display: none;"></div>
-
-                <div id="cart-container">
-                    <p style="color: #94a3b8;">Завантаження кошика...</p>
+                <div id="cart-error" class="global-error hidden"></div>
+                <div id="cart-success" class="global-success hidden">
+                    <span id="cart-success-text"></span>
+                    <a id="cart-orders-link" href="orders.html" class="hidden">Переглянути мої замовлення</a>
                 </div>
 
-                <div id="cart-summary" class="cart-summary" style="display: none;">
+                <div id="cart-container">
+                    <p class="muted-text">Завантаження кошика...</p>
+                </div>
+
+                <div id="cart-summary" class="cart-summary hidden">
                     <p class="cart-total">Загальна сума: <strong id="cart-total-price">0 грн</strong></p>
                     <div class="event-buttons">
                         <button id="checkout-btn" class="buy-ticket-btn">Оформити замовлення</button>
