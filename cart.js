@@ -190,7 +190,8 @@ async function checkoutOrder() {
     const data = await response.json();
 
     if (response.status === 201) {
-      successText.textContent = `Замовлення #${data.id} успішно оформлено! `;
+      successText.textContent =
+        `Замовлення #${data.id} успішно оформлено! Ваші електронні PDF-квитки з QR-кодами надіслано на пошту. `;
       ordersLink.classList.remove('hidden');
       successDiv.classList.remove('hidden');
       await fetchCart();
