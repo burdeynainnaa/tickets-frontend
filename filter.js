@@ -155,9 +155,9 @@ function renderFilteredEvents(events) {
       minute: '2-digit'
     });
 
-    const venueText = event.venue?.name
-      ? `${event.venue.name}${event.venue.city ? `, м. ${event.venue.city}` : ''}`
-      : (event.venue || 'Не вказано');
+    const venueText = event.venue?.name ?
+      `${event.venue.name}${event.venue.city ? `, м. ${event.venue.city}` : ''}` :
+      (event.venue || 'Не вказано');
     const artistText = event.artist?.name || event.artist || 'Не вказано';
 
     const card = document.createElement('div');
