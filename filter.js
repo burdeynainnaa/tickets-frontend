@@ -42,6 +42,20 @@ function validateFilterRanges(formData) {
     const minPriceRaw = String(formData.get('min_price') || '').trim();
     const maxPriceRaw = String(formData.get('max_price') || '').trim();
 
+    if (minPriceRaw !== '') {
+        const minPrice = Number(minPriceRaw);
+        if (Number.isNaN(minPrice) || minPrice < 0 || !Number.isInteger(minPrice)) {
+            return 'Мінімальна ціна має бути цілим числом.';
+        }
+    }
+
+    if (maxPriceRaw !== '') {
+        const maxPrice = Number(maxPriceRaw);
+        if (Number.isNaN(maxPrice) || maxPrice < 0 || !Number.isInteger(maxPrice)) {
+            return 'Максимальна ціна має бути цілим числом.';
+        }
+    }
+
     if (minPriceRaw !== '' && maxPriceRaw !== '') {
         const minPrice = Number(minPriceRaw);
         const maxPrice = Number(maxPriceRaw);
@@ -74,6 +88,11 @@ function buildFilterUrl(formData) {
         if (key === 'date_from' || key === 'date_to') {
             const isoDate = new Date(value).toISOString();
             params.set(key, isoDate);
+        } else if (key === 'min_price' || key === 'max_price') {
+            const intPrice = Math.trunc(Number(value));
+            if (!Number.isNaN(intPrice)) {
+                params.set(key, String(intPrice));
+            }
         } else {
             params.set(key, value);
         }
@@ -126,7 +145,7 @@ function renderFilteredEvents(events) {
     }
 
     events.forEach(event => {
-        const formattedPrice = parseFloat(event.price).toString();
+        const formattedPrice = String(Math.round(Number(event.price)));
         const eventDate = new Date(event.date);
         const formattedDate = eventDate.toLocaleString('uk-UA', {
             day: '2-digit',
